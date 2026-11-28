@@ -17,7 +17,10 @@ services:
     image: ${OBSY_BRAIN_IMAGE:-obsybrain:local}
     restart: unless-stopped
     environment:
-      OBSY_BRAIN_DATABASE_URL: "postgres://postgres:${POSTGRES_PASSWORD:-obsybrain}@postgres:5432/postgres"
+      # The DB host is the service name below (`obsybrain-db`): unique on purpose. A generic name like
+      # `postgres` collides on shared networks (other projects' compositions also alias `postgres`,
+      # and Docker answers any of them), which shows up as intermittent password authentication failures.
+      OBSY_BRAIN_DATABASE_URL: "postgres://postgres:${POSTGRES_PASSWORD:-obsybrain}@obsybrain-db:5432/postgres"
       OBSY_BRAIN_SECRET: "${OBSY_BRAIN_SECRET:?set OBSY_BRAIN_SECRET, it seals the data: keep it safe}"
       OBSY_BRAIN_PUBLISH: ${OBSY_BRAIN_PUBLISH:-}
       OBSY_BRAIN_TRUSTED_PROXIES: ${OBSY_BRAIN_TRUSTED_PROXIES:-}
@@ -32,10 +35,12 @@ services:
     volumes:
       - backups:/backups
     depends_on:
-      postgres:
+      obsybrain-db:
         condition: service_healthy
 
-  postgres:
+  # Unique service and network-alias name (`obsybrain-db`): on a shared network like Dokploy's
+  # `dokploy-network`, a generic `postgres` alias also matches other projects' PostgreSQL containers.
+  obsybrain-db:
     # The same version and digest the launcher pins (deploy/compose.yaml).
     image: postgres:17.11-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
     restart: unless-stopped
