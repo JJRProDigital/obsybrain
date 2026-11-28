@@ -23,7 +23,11 @@ services:
       OBSY_BRAIN_DATABASE_URL: "postgres://postgres:${POSTGRES_PASSWORD:-obsybrain}@obsybrain-db:5432/postgres"
       OBSY_BRAIN_SECRET: "${OBSY_BRAIN_SECRET:?set OBSY_BRAIN_SECRET, it seals the data: keep it safe}"
       OBSY_BRAIN_PUBLISH: ${OBSY_BRAIN_PUBLISH:-}
-      OBSY_BRAIN_TRUSTED_PROXIES: ${OBSY_BRAIN_TRUSTED_PROXIES:-}
+      # Behind the Dokploy proxy, the app must trust its X-Forwarded-* headers to accept passwords over
+      # HTTPS: obsybrain compares the request's sender IP against this list (exact-match strings, not
+      # CIDR; `src/http/conn.ts`), so a subnet alone never matches. Dokploy's shared `dokploy-network`
+      # runs on 10.0.1.0/24 with its Traefik at a stable address there (typically 10.0.1.14).
+      OBSY_BRAIN_TRUSTED_PROXIES: ${OBSY_BRAIN_TRUSTED_PROXIES:-10.0.1.14}
       OBSY_BRAIN_TIMEZONE: ${OBSY_BRAIN_TIMEZONE:-UTC}
       # Empty, the service never asks for newer versions: updates are a redeploy, like on Dokploy.
       OBSY_BRAIN_REPO_URL: ${OBSY_BRAIN_REPO_URL-}

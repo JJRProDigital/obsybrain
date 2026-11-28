@@ -37,8 +37,12 @@ construida en un registry, ponle la variable `OBSY_BRAIN_IMAGE` al compose y Dok
 
 - **Contraseña de PostgreSQL**: por defecto `obsybrain`, y solo se alcanza dentro del stack (no está
   publicada al host ni a internet). Cambiala con `POSTGRES_PASSWORD` **antes** del primer arranque.
-- **Claves de proxy**: detrás del Traefik de Dokploy, si la web muestra raras URL en `http://` o IPs
-  generales, asignale `OBSY_BRAIN_TRUSTED_PROXIES` a la IP del contenedor de Traefik en `dokploy-network`.
+- **Proxy de confianza**: detrás del Traefik de Dokploy, obsybrain solo acepta contraseñas si puede creer
+  en las cabeceras de HTTPS del proxy. El compose ya trae `10.0.1.14` por defecto (la dirección de
+  `dokploy-traefik` en la red `dokploy-network` de un Dokploy default). Si la web rechaza la contraseña
+  con el aviso de conexión no cifrada, esa IP es otra en tu instancia: sacala con
+  `docker inspect dokploy-traefik --format '{{json .NetworkSettings.Networks}}'` y ponela en
+  `OBSY_BRAIN_TRUSTED_PROXIES` (coincidencia exacta de IP: un rango no vale).
 - **Backups**: el volumen `backups` guarda las copias diarias (encriptadas con `OBSY_BRAIN_SECRET`). Para
   one-off: `docker compose exec app obsybrain backup` y `obsybrain backups`; echar un vistazo a
   `obsybrain key show` para conservar la clave fuera del servidor. Dokploy también puede hacer copia del
