@@ -121,6 +121,18 @@ certificado HTTPS solo (Let's Encrypt), y lo renueva; no hay paso de certificado
 `/opt/obsybrain`. obsybrain cree en las cabeceras reenviadas solo desde la dirección fija de Caddy en la red de
 la propia instalación.
 
+### En Dokploy (o Compose, sin lanzador)
+
+Un solo archivo que trae la web, el servidor y su propio PostgreSQL, con el routing a cargo del host:
+
+```sh
+# Dokploy: servicio de tipo Docker Compose con el repositorio y el archivo deploy/dokploy/compose.yaml,
+#          la variable OBSY_BRAIN_SECRET, y un dominio desde la pestaña Domains (DokPLOY >= 0.7).
+# Local:   docker compose -f deploy/dokploy/compose.yaml up -d con OBSY_BRAIN_SECRET en el .env
+```
+
+Los pasos completos están en [deploy/dokploy/README.md](deploy/dokploy/README.md).
+
 ### Un PostgreSQL existente
 
 PostgreSQL 17 o más nuevo, con la extensión `unaccent` (viene con PostgreSQL). Dale al instalador, o una base

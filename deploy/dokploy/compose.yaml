@@ -1,0 +1,54 @@
+# obsybrain in one Compose stack: the server, its web and its own PostgreSQL (the bundled database of
+# deploy/compose.yaml, without the launcher's Caddy, updater and fixed subnet). The same file works on
+# any host with Docker Compose v2 and inside Dokploy: there, add a domain for the app service (port 8090)
+# in the repository's UI Domains tab and Dokploy adds the routing and the network itself (v0.7+).
+#
+# The only required setting is OBSY_BRAIN_SECRET: it seals the data, and a lot key loses what is sealed.
+# Migrations run when the server starts (obsybrain serve); the web asks the rest of the initial setup.
+#
+# Local:   OBSY_BRAIN_SECRET=secret docker compose -f deploy/dokploy/compose.yaml up -d
+#          (the web opens on http://localhost:8090)
+# Update:  docker compose build --pull && docker compose up -d  (Dokploy: redeploy, or OBSY_BRAIN_IMAGE
+#          with an image already built and pushed to a registry).
+
+services:
+  app:
+    build: ../..
+    image: ${OBSY_BRAIN_IMAGE:-obsybrain:local}
+    restart: unless-stopped
+    environment:
+      OBSY_BRAIN_DATABASE_URL: "postgres://postgres:${POSTGRES_PASSWORD:-obsybrain}@postgres:5432/postgres"
+      OBSY_BRAIN_SECRET: "${OBSY_BRAIN_SECRET:?set OBSY_BRAIN_SECRET, it seals the data: keep it safe}"
+      OBSY_BRAIN_PUBLISH: ${OBSY_BRAIN_PUBLISH:-}
+      OBSY_BRAIN_TRUSTED_PROXIES: ${OBSY_BRAIN_TRUSTED_PROXIES:-}
+      OBSY_BRAIN_TIMEZONE: ${OBSY_BRAIN_TIMEZONE:-UTC}
+      # Empty, the service never asks for newer versions: updates are a redeploy, like on Dokploy.
+      OBSY_BRAIN_REPO_URL: ${OBSY_BRAIN_REPO_URL-}
+      OBSY_BRAIN_BACKUPS: /backups
+    # Loopback alone, like the launcher publishes locally; Dokploy ignores it: Traefik reaches the
+    # container through the network it attaches (the domain holds it; see the ports note in domains).
+    ports:
+      - "${OBSY_BRAIN_HOST_PORT:-127.0.0.1:8090}:8090"
+    volumes:
+      - backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    # The same version and digest the launcher pins (deploy/compose.yaml).
+    image: postgres:17.11-alpine@sha256:266d3c257594e195b309ae9d1805e54c788f1d7b375f56bf6c367aac6c917e7b
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-obsybrain}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  backups:
+  pgdata:
